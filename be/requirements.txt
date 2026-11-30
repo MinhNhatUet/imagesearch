@@ -1,0 +1,21 @@
+# CPU-only torch: install with
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch
+transformers>=4.49
+sentencepiece
+protobuf
+numpy
+pillow
+qdrant-client>=1.12
+neo4j>=5.28,<6
+h3>=4.5,<5
+fastapi
+uvicorn[standard]
+httpx
+python-multipart
+mcp>=2.3,<3
+onnxruntime>=1.20
+onnx
+onnxscript
+psycopg[binary]==3.2.3
+openai>=1.50,<4  # agentic search (search/agent.py), OpenAI-compatible endpoint

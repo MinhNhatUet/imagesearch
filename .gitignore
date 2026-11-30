@@ -1,0 +1,30 @@
+# Not uploaded (user 2026-11-29): data, tests and the offline flow stay on this machine.
+# db/ = databases' compose + runtime data (pushed to the server only by deploy/push_data.sh).
+db/
+be/tests/
+offline/
+# Docs: only the PRD and the architecture are uploaded (user 2026-11-29); the rest stays here.
+docs/*
+!docs/PRD.md
+!docs/ARCHITECTURE.md
+be/README.md
+deploy/ORACLE.md
+tools/skills/
+_migrate/
+logs/
+# environments and caches
+.venv/
+fe/node_modules/
+fe/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+# secrets: the one env file (nhat/.env) and the server's
+.env
+deploy/oracle.env
+.claude/settings.local.json
+# Claude skills / MCP: local only (user 2026-11-30)
+.claude/
+.mcp.json
+be/src/imgsearch/mcp_server.py

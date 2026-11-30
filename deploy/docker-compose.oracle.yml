@@ -1,0 +1,66 @@
+# Online server (Oracle Cloud Always Free, ARM64, 2 OCPU / 12 GB): search API + its stores + Cloudflare Tunnel.
+# Nothing listens on a public port: cloudflared dials out to Cloudflare and forwards the site to api:8100.
+# Secrets: deploy/oracle.env on the server (NEO4J_PASSWORD, POSTGRES_PASSWORD, CLOUDFLARE_TUNNEL_TOKEN,
+# IMGSEARCH_SERVICE_TOKEN, ...), mode 600, never committed.
+# Start:  docker compose -f deploy/docker-compose.oracle.yml --env-file deploy/oracle.env up -d --build
+name: imgsearch
+services:
+  api:
+    build:
+      context: ..             # the repository root (nhat/): be/ code + fe/web pages
+      dockerfile: be/Dockerfile
+    restart: unless-stopped
+    env_file: oracle.env
+    environment:
+      IMGSEARCH_QDRANT_URL: http://qdrant:6333
+      IMGSEARCH_NEO4J_URI: bolt://neo4j:7687
+      IMGSEARCH_PG_HOST: postgres
+      IMGSEARCH_DIA_CHINH: moi
+      # 2 cores (measured 29/11 with the API pinned to 2 cores: image deadline 150 ms -> Recall@10 0.865, p90 230 ms)
+      IMGSEARCH_IMAGE_THREADS: "2"
+      IMGSEARCH_CAPTION_WORKERS: "2"
+      IMGSEARCH_IMG_DEADLINE_MS: "150"
+    volumes:
+      - ${IMGSEARCH_DATA_DIR:-/srv/imgsearch-data}:/data
+    ports:
+      - "127.0.0.1:8100:8100"   # for checks over SSH only
+    depends_on: [qdrant, neo4j, postgres]
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"   # push_data.sh uploads snapshots through an SSH tunnel
+    volumes:
+      - qdrant_storage:/qdrant/storage
+  neo4j:
+    image: neo4j:5.26.0-community
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: "neo4j/${NEO4J_PASSWORD:?set NEO4J_PASSWORD in deploy/oracle.env}"
+      NEO4J_server_memory_heap_initial__size: "512m"
+      NEO4J_server_memory_heap_max__size: "1g"
+      NEO4J_server_memory_pagecache_size: "256m"
+      NEO4J_db_transaction_timeout: "120s"
+    volumes:
+      - neo4j_data:/data
+  postgres:
+    image: postgres:16.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: imgsearch
+      POSTGRES_USER: imgsearch
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/oracle.env}"
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=40"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+  cloudflared:
+    image: cloudflare/cloudflared:2025.4.0
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: "${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in deploy/oracle.env}"
+    depends_on: [api]
+volumes:
+  qdrant_storage:
+  neo4j_data:
+  postgres_data:

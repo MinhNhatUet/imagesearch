@@ -1,0 +1,33 @@
+/* Login and admin pages; tokens come from styles.css. */
+.login-body { min-height: 100vh; display: grid; place-items: center; padding: var(--space-4); }
+.login-card { width: min(380px, 100%); background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: var(--space-6); }
+.login-card h1 { margin: 0 0 var(--space-2); font-size: 24px; }
+.stack { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
+.stack input, .inline-form input, .inline-form select, .answer-free input {
+  font: inherit; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--fg); min-height: 44px; }
+.stack button { margin-top: var(--space-3); }
+.form-error { color: var(--danger); background: var(--danger-bg); padding: var(--space-2) var(--space-3); border-radius: var(--radius); }
+.admin-header { padding-top: var(--space-3); padding-bottom: var(--space-3); }
+.admin-main { padding-top: var(--space-5); padding-bottom: var(--space-7); display: grid; gap: var(--space-4); }
+.tabs { display: flex; gap: var(--space-2); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.tab { font: inherit; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted-fg); cursor: pointer; min-height: 44px; }
+.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); font-weight: 600; }
+.queue-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.queue-list .btn[aria-pressed="true"] { border-color: var(--fg); font-weight: 600; }
+.count { display: inline-block; min-width: 24px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--muted); font-size: 13px; text-align: center; }
+.items { display: grid; gap: var(--space-3); }
+.item { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: var(--space-4); display: grid; gap: var(--space-3); }
+.item dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--space-3); margin: 0; font-size: 14px; }
+.item dt { color: var(--muted-fg); }
+.item dd { margin: 0; overflow-wrap: anywhere; }
+.answers { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.answer-free { display: flex; gap: var(--space-2); }
+.answer-free input { width: 9rem; }
+.inline-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.data-table th, .data-table td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.data-table td code { overflow-wrap: anywhere; }
+@media (max-width: 640px) { .data-table { display: block; overflow-x: auto; } }
+
+.hidden-thumb { width: 96px; height: 72px; object-fit: cover; border-radius: 6px; display: block; }
+.hint { color: var(--muted, #5b6b7a); margin: 0 0 12px; }

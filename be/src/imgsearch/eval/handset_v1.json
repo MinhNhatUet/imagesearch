@@ -1,0 +1,373 @@
+{
+ "note": "Written by the assistant on 2026-11-12. 'visual': known-item queries written while LOOKING at the image, without reading its caption or using names; relevant = that one image (other matching images may exist and count as misses). 'single_va': one request that contains 'và', from captions; relevant = images whose caption shows both details. Needs human review. 48 more visual queries added on 2026-11-12 the same way (written from contact sheets of the images, about one in six typed without accents).",
+ "visual": [
+  [
+   "fb9358078d8222095c1225d7cf97631e9acfa1f4",
+   "tòa tháp nhiều tầng trên đồi nhìn xuống quần thể chùa mái ngói"
+  ],
+  [
+   "a7bac712a39935b3418989202cd290d02f7b57cb",
+   "nhìn từ trên cao dòng sông chạy giữa phố cổ mái ngói đỏ có nhiều thuyền"
+  ],
+  [
+   "2e4b558a6001c82a3dda6eba49ae8b9f0ac31e5b",
+   "bãi đỗ xe tự động nhiều tầng khung thép có ô tô"
+  ],
+  [
+   "ae9e8044ede30c172d13c4220fa0262b25c123c3",
+   "tòa tháp văn phòng cao mảnh màu trắng xanh trên nền trời xanh"
+  ],
+  [
+   "2b11688dc9fa52fb9f7711255a3dfdb0e89b8be7",
+   "bể nuôi tròn lưới thép dưới mái tôn"
+  ],
+  [
+   "746f32ebcc44bf93bea618bd112b21c34f075bc4",
+   "nhiều tàu du lịch màu trắng neo đậu ở cảng có hàng dừa"
+  ],
+  [
+   "f6730ee8592320729578047d2c7b920fe8422010",
+   "đống rác bốc khói giữa đồi núi"
+  ],
+  [
+   "52b658e02da11fa15243585fb60cf735a138c918",
+   "nhà ga bến xe mặt kính có chữ màu xanh"
+  ],
+  [
+   "768a68e91de44a449b2b2f8b457baba55fda2335",
+   "bia đá cũ bên bãi đất bị đào xới"
+  ],
+  [
+   "deab8c3ba570b89ba4e3c7d60d6a63528c15af56",
+   "biểu diễn múa trên sân khấu trong trung tâm thương mại đông người xem"
+  ],
+  [
+   "784247dfc89deb1f65a898278e440f7482705fd3",
+   "bờ sông có lều mái lá và ghế nằm"
+  ],
+  [
+   "f14d6a8a7a529480f5bf07f0ea0f113b12918588",
+   "cửa sổ hoa hồng tròn trên tường vàng nhà thờ"
+  ],
+  [
+   "bbde10b6e6d1e69d4880f39036c07d589a9a96be",
+   "tòa nhà cao tầng và trung tâm thương mại bên đường có cờ đỏ"
+  ],
+  [
+   "016d1b44baf39e40cacbfc86c619b089c22b0c54",
+   "tượng phật bằng đồng vàng trên nền trời xanh"
+  ],
+  [
+   "45f625430222ae6b811ce1868039ffeb513009ba",
+   "ban công có ghế sofa nhìn ra ruộng bậc thang và núi"
+  ],
+  [
+   "33eb01164453a1812b9d141916555370740636b8",
+   "sân golf cỏ xanh bên hồ nước có cây cọ"
+  ],
+  [
+   "6719aa8e580dc3fad3e7fef76bbf90ac46b91c21",
+   "đài tưởng niệm hình cột cao giữa lối đi bậc thang đỏ"
+  ],
+  [
+   "09c32bd224113c47781d40aa1d90b51205349b4a",
+   "người phụ nữ làm hương đỏ trong nhà gỗ"
+  ],
+  [
+   "7ba766e938ecd1c4202336322b08d59b9d7b39ef",
+   "ba tòa tháp căn hộ cao tầng ven biển phối cảnh"
+  ],
+  [
+   "5427347030903a457b8a88726e15df5d80fb071a",
+   "bức tường gạch cổ có lỗ thủng do đạn pháo"
+  ],
+  [
+   "191c4a66abd3ae04940e2ecf36cb1423818f4f31",
+   "cảng container nhìn từ trên cao có tàu hàng cập cầu cảng"
+  ],
+  [
+   "62c30b3d4b2d85b7e705a80c8a44002d8d5a4c8b",
+   "bánh xèo nhỏ có tôm và giá đỗ hành lá"
+  ],
+  [
+   "5c575690b3b04850048dd342eb9d1291473c6898",
+   "cửa hàng màu xanh dương có biển quảng cáo đồ sơ sinh"
+  ],
+  [
+   "5720dacdb4fc116bcf5995f8a04305dc6dabd0bb",
+   "nhà máy có ống khói sọc đỏ trắng nhìn từ trên cao"
+  ],
+  [
+   "4b4367d63001e868f1124b9292895d9f851850b5",
+   "tòa nhà văn phòng mặt kính xanh có hàng cây phía trước"
+  ],
+  [
+   "950501fdd07c6afa00ee5c28d426dbea21db8f29",
+   "cần cẩu màu vàng bốc container lên tàu hàng ở cảng"
+  ],
+  [
+   "9cb9bd63bb46552b62018fd425dec8a9faec0587",
+   "xe ui giua bai rac co nguoi nhat rac"
+  ],
+  [
+   "45eda15e66adfad6c7055e5bcbf841864ab7f98e",
+   "nhà máy lọc dầu với bồn chứa trắng nhìn từ trên cao"
+  ],
+  [
+   "35a722f8dbd3b48d0bfab9c38b825f798c99cd36",
+   "sảnh trung tâm thương mại có tường cây xanh và thang cuốn"
+  ],
+  [
+   "0d67ba8379bc0efc41c6871dcae9bdd861cb6ae2",
+   "tàu chở hàng màu đen cập cảng cạnh cần cẩu xanh"
+  ],
+  [
+   "6f0179c990cf45da1f1a7163a9b6470362515e20",
+   "khách xếp hàng thanh toán trong cửa hàng tiện lợi"
+  ],
+  [
+   "dfa9ceb15798174f5bc6adecb3cb31b8c22504b4",
+   "sân golf ven biển có hàng cọ lúc hoàng hôn"
+  ],
+  [
+   "6d40614bd91f35cf92f52caa7e5a9f4a6490832f",
+   "nhin tu tren cao hai ngoi nha mai ngoi do giua rung"
+  ],
+  [
+   "27209737dd6717f0d8774c47349cad59496d0b20",
+   "mặt tiền nhà thờ cổ cửa gỗ đỏ tường vàng"
+  ],
+  [
+   "0063e8745293a69e1c02e4ce0e449967e4fbab03",
+   "sảnh lớn trần vòm kiểu cổ điển có quầy gỗ hai bên"
+  ],
+  [
+   "d54cd9feacb0e3fb965ccd004f1b56e3219dce47",
+   "tòa chung cư cao tầng chiếu đèn xanh về đêm"
+  ],
+  [
+   "eaa39b3e6d878e0d253ed2bbf6d6388c4bbf8698",
+   "mặt tiền cửa hàng màu hồng bán đồ mẹ và bé"
+  ],
+  [
+   "8906f9ff3b270bba8c586ca0f04601a0ce130899",
+   "chợ có tháp đồng hồ mái ngói bên đường đông xe máy"
+  ],
+  [
+   "a9372d0957375af35f1930c0d6bdc3459dfd30eb",
+   "le khanh thanh bia tuong niem phong do chu vang"
+  ],
+  [
+   "d35c6d31825167d4e8cddb90918b1bc1aaca7688",
+   "tháp chùa nhiều tầng màu đỏ giữa cây xanh"
+  ],
+  [
+   "ae53969aa1d4194724445c0d02de42d5d1adbd01",
+   "cổng bến xe biển chữ xanh lá có xe máy đậu phía trước"
+  ],
+  [
+   "6ca93abb0414a8e6e5f11efdc0e3f096d7b57568",
+   "bãi biển cát vàng nước trong xanh dưới chân đồi có khu nghỉ dưỡng"
+  ],
+  [
+   "796e062ce8f7c970875b7445d7b18779a84db9b0",
+   "các bé mặc áo hồng ngồi trong lớp học mầm non"
+  ],
+  [
+   "5048a8869e92e7231c18434b4b337864dd041dfc",
+   "hồ bơi dài trên sân thượng giữa các tòa chung cư"
+  ],
+  [
+   "3490157df85c142b91b109658879842b4efe8bfd",
+   "bo bien song trang canh day nha cao tang nhin tu tren cao"
+  ],
+  [
+   "246024c2be63bb966b4916a34d8f4385c3bbccbf",
+   "cổng bệnh viện có nhà bảo vệ, ô tô đậu bên trong"
+  ],
+  [
+   "57e6df3e2ab9529493d8f3f1e485ced407aac4b7",
+   "cảng container ven sông lúc hoàng hôn nhìn từ trên cao"
+  ],
+  [
+   "5ae1f7754f8379ebd1babaf0a90fc8b9c9cc450d",
+   "bãi container có cần cẩu bánh lốp và xe đầu kéo"
+  ],
+  [
+   "258666104f675af5e1bf95939a703652607981f8",
+   "ắc quy ô tô hộp xanh trắng"
+  ],
+  [
+   "db4844ca31f5e881577f723ea5f8f45de83c3b65",
+   "lưới che trên ao nuôi lót bạt đen"
+  ],
+  [
+   "42a5d6d7e00e7c152a82352a1296fc160422d4c6",
+   "thuyen go neo tren mat ho luc hoang hon"
+  ],
+  [
+   "5bd4ab21102cdde6d973a22c913c8e75a65076a2",
+   "nhà ga xe lửa cổ màu hồng có ô tô đậu phía trước"
+  ],
+  [
+   "f215f557b193086d46c67f9787befa2e78b8cd4b",
+   "sảnh trung tâm thương mại hiện đại nhiều tầng có ghế sofa trắng"
+  ],
+  [
+   "8bfc9c7929f289a6d81dc71cff806f58c1831d97",
+   "lối đi bậc thang dẫn đến đài tưởng niệm hình cột trên đồi cỏ"
+  ],
+  [
+   "76508dc95bfe796c0a3434295da3a03d96a680c9",
+   "công trường san lấp đất đỏ giữa núi nhìn từ trên cao"
+  ],
+  [
+   "ebed590b8d915cf39fb912d859a52a67fb1a0b5a",
+   "bảo tàng mái ngói đỏ kiểu truyền thống dưới trời xanh"
+  ],
+  [
+   "a608f2d807ca764e30538af6119d7bfc40b6a11c",
+   "ban cong go nhin ra bien may tren nui"
+  ],
+  [
+   "1de8ca0bd6ff737da09f2ccf53cad23028ed19c6",
+   "cổng di tích nhà tù có cây dừa"
+  ],
+  [
+   "42c3fff87b16fef593008db7e8636e7fb3d8befc",
+   "tòa nhà văn phòng kính đen cao tầng có cờ trước cửa"
+  ],
+  [
+   "c932de3f662af344fd6260f98686af2e6df99bcd",
+   "trẻ em chơi phao trong công viên nước có cầu trượt"
+  ],
+  [
+   "b34b5a70633872c83bfb448426016416f161d506",
+   "tòa tháp cao nhất nhìn từ trên cao giữa thành phố"
+  ],
+  [
+   "509fe383de5c6d92663075af72baa150101d443e",
+   "hòn đảo nhỏ có đường băng nhìn từ trên cao"
+  ],
+  [
+   "1ddfb037394bd268c1c1ed68f7ebf8530f25a222",
+   "ho boi tron giua vuon cay xanh co o du trang"
+  ],
+  [
+   "131224381bc21806e3b9a6102c21dc6e6c6587fa",
+   "quần thể tượng màu trắng giữa rừng cây nhìn từ trên cao"
+  ],
+  [
+   "8443351e7066d3396af246eac8c3f382d2211465",
+   "nghĩa trang công viên hàng rào cây xanh cắt tỉa"
+  ],
+  [
+   "963568b63682d8146b5aeb57820728953e08f0b0",
+   "bãi đất trống bên đường dưới trời u ám"
+  ],
+  [
+   "45d012337ae8e5dc04284cf9eab3a31be211fa90",
+   "bồn chứa nước nhựa màu xanh dương nằm ngang"
+  ],
+  [
+   "53c718ee2f2caed85827a13caff22071babe36e2",
+   "hồ bơi trong nhà có người đang bơi"
+  ],
+  [
+   "5f1aa9953d47b4df8f542c8f26ea37e7f1d1e198",
+   "phoi canh biet thu kieu phap mau vang nhat"
+  ],
+  [
+   "04500a05ff1445a7b8550cc70a319af6ac0f046a",
+   "phà chở khách trên sông nước đục"
+  ],
+  [
+   "58bff2a87a71ed4c3161bcf9b32af3434607592a",
+   "ổ bánh mì kẹp thịt cà chua rau thơm"
+  ],
+  [
+   "684b6a97c7ff1d2219b42c64aa7150c790cc6a06",
+   "cột mốc chủ quyền sơn đỏ có ngôi sao"
+  ]
+ ],
+ "single_va": [
+  [
+   "8c15bd2c",
+   "kệ trưng bày và bảng hiệu beauty box",
+   [
+    "4d1b06"
+   ]
+  ],
+  [
+   "af36d6ca",
+   "cộng cà phê biển hiệu gỗ và số nhà 27",
+   [
+    "defd69",
+    "4b9847"
+   ]
+  ],
+  [
+   "535a7aca",
+   "bãi rác tân lập xe xúc và công nhân",
+   [
+    "9cb9bd"
+   ]
+  ],
+  [
+   "687e3310",
+   "bè tôm hùm sông cầu và thuyền đánh cá",
+   [
+    "f7c716"
+   ]
+  ],
+  [
+   "30f99b70",
+   "bến tàu tam cốc thuyền gỗ và núi đá vôi",
+   [
+    "33b88d",
+    "3f8b12",
+    "a187d8"
+   ]
+  ],
+  [
+   "af032d62",
+   "bánh khọt ban mê rau sống và nước chấm",
+   [
+    "1f06b2",
+    "51087c",
+    "32524e",
+    "54dfbc"
+   ]
+  ],
+  [
+   "7dd9a39f",
+   "bưu điện trung tâm sài gòn trần vòm kính và quầy giao dịch",
+   [
+    "4d54b3",
+    "fd7b33"
+   ]
+  ],
+  [
+   "d0f8b924",
+   "nhà sàn và núi đá vôi bản quỳnh sơn",
+   [
+    "61f5d7",
+    "dd62f4"
+   ]
+  ],
+  [
+   "52352667",
+   "cần cẩu và container icd sóng thần",
+   [
+    "8a6105"
+   ]
+  ],
+  [
+   "2815d32e",
+   "hồ bơi cây cọ và ô dù mỹ khánh",
+   [
+    "5b8573"
+   ]
+  ]
+ ]
+}

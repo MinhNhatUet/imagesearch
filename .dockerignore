@@ -1,0 +1,6 @@
+# The API image needs only the backend code and the pages it serves (be/Dockerfile).
+*
+!be/requirements.txt
+!be/src
+!fe/web
+**/__pycache__

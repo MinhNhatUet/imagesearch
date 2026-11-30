@@ -1,0 +1,38 @@
+# CD: main goes to the Oracle server (tests are not in the repository; they run on the offline machine): code by rsync over SSH, then the API image is rebuilt and
+# restarted there. Data (models, vectors, graph) is not deployed here: the offline machine pushes it (deploy/push_data.sh).
+# Repository secrets: ORACLE_HOST (user@ip), ORACLE_SSH_KEY (private key whose public half is on the server).
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.ORACLE_SSH_KEY }}" > ~/.ssh/oracle && chmod 600 ~/.ssh/oracle
+          ssh-keyscan -H "${ORACLE_HOST#*@}" >> ~/.ssh/known_hosts
+        env:
+          ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+      - name: Copy code
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/oracle" \
+            --exclude .git --exclude data --exclude deploy/oracle.env --exclude .env \
+            ./ "${{ secrets.ORACLE_HOST }}:/srv/imgsearch/"
+      - name: Rebuild and restart
+        run: |
+          ssh -i ~/.ssh/oracle "${{ secrets.ORACLE_HOST }}" '
+            cd /srv/imgsearch &&
+            docker compose -f deploy/docker-compose.oracle.yml --env-file deploy/oracle.env up -d --build &&
+            for i in $(seq 1 60); do
+              docker compose -f deploy/docker-compose.oracle.yml --env-file deploy/oracle.env exec -T api \
+                python -c "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8100/healthz\", timeout=4)" && exit 0
+              sleep 5
+            done
+            echo "API not healthy after 5 minutes" >&2; docker compose -f deploy/docker-compose.oracle.yml logs --tail 50 api; exit 1'

@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Buttons everywhere: a small press on click and a gold ring for keyboard focus (logo colours). */
+@layer base {
+  /* press feedback (Animate UI: scale.press 0.97; spring.press is ~120ms, written here as its ease-out) */
+  button:not(:disabled),
+  a[download] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 120ms;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  button:not(:disabled):active,
+  a[download]:active {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button:not(:disabled):active,
+    a[download]:active {
+      transform: none;
+    }
+  }
+  button:focus-visible,
+  a:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 3px solid theme("colors.vang.DEFAULT");
+    outline-offset: 2px;
+  }
+}
