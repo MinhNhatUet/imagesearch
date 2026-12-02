@@ -63,7 +63,7 @@ def ann_recall(tests: list[dict]) -> dict:
     """Compare Qdrant's top 10 with exact top 10 for each vector branch."""
     from qdrant_client import QdrantClient
     from ..embed.encoders import load_encoder
-    client = QdrantClient(url=config.QDRANT_URL)
+    client = QdrantClient(url=config.QDRANT_URL, api_key=config.QDRANT_API_KEY)
     out = {}
     for branch, key in (("cap", config.CAPTION_MODEL), ("img", config.IMAGE_MODEL)):
         ids, _, vectors = load_store(key)
@@ -108,7 +108,7 @@ def main() -> None:
         "latency": [],
     }
     from qdrant_client import QdrantClient
-    report["conditions"]["corpus_points"] = QdrantClient(url=config.QDRANT_URL).count(config.COLLECTION, exact=True).count
+    report["conditions"]["corpus_points"] = QdrantClient(url=config.QDRANT_URL, api_key=config.QDRANT_API_KEY).count(config.COLLECTION, exact=True).count
     first.pop("_results")
     report["latency"].append({"cache": "test-set queries, sent once (warm if the server saw them before)", **first})
 

@@ -19,7 +19,7 @@ from pathlib import Path
 import httpx
 import numpy as np
 
-from .. import config, records
+from .. import config, descriptions, records
 from .encoders import load_encoder
 
 USER_AGENT = "Mozilla/5.0 (compatible; imgsearch-embed/0.1)"
@@ -67,7 +67,7 @@ def build(key: str) -> dict:
     else:
         items = []
         for r in images:
-            text = records.caption_document(r)
+            text = descriptions.cap_text(r)  # captions + the LLM description (descriptions.py)
             items.append((r["image_id"], hashlib.sha1(text.encode("utf-8")).hexdigest(), text))
 
     old_ids, old_hashes, old_vectors = load_store(key)

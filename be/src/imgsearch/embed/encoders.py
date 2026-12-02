@@ -3,13 +3,27 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import functools
+
 import numpy as np
-import torch
 
 from .. import config
 
+# torch is imported only when a PyTorch encoder runs: the serving image (Heroku) has no torch and encodes queries
+# with ONNX (onnx_encoders.py), but imports modules (embed.build, index.desc_index) that import this one.
+
+
+def _inference(fn):
+    @functools.wraps(fn)
+    def wrapped(*args, **kwargs):
+        import torch
+        with torch.inference_mode():
+            return fn(*args, **kwargs)
+    return wrapped
+
 
 def _normalize(t: torch.Tensor) -> np.ndarray:
+    import torch
     return torch.nn.functional.normalize(t, dim=-1).cpu().numpy().astype(np.float32)
 
 
@@ -22,7 +36,7 @@ class TextEncoder:
         self.tokenizer = AutoTokenizer.from_pretrained(self.spec["hf"])
         self.model = AutoModel.from_pretrained(self.spec["hf"]).eval()
 
-    @torch.inference_mode()
+    @_inference
     def _encode(self, texts: list[str], max_length: int) -> np.ndarray:
         batch = self.tokenizer(texts, padding=True, truncation=True, max_length=max_length, return_tensors="pt")
         hidden = self.model(**batch).last_hidden_state
@@ -54,15 +68,16 @@ class ClipEncoder:
 
     @staticmethod
     def _tensor(features) -> torch.Tensor:
+        import torch
         return features if isinstance(features, torch.Tensor) else features.pooler_output
 
-    @torch.inference_mode()
+    @_inference
     def encode_queries(self, texts: list[str]) -> np.ndarray:
         batch = self.processor(text=[t.lower() for t in texts], padding="max_length", max_length=64,
                                truncation=True, return_tensors="pt")
         return _normalize(self._tensor(self.model.get_text_features(**batch)))
 
-    @torch.inference_mode()
+    @_inference
     def encode_images(self, paths: list[Path], batch_size: int = 16) -> np.ndarray:
         from PIL import Image
         out = []

@@ -1,0 +1,35 @@
+# API alone on a VM (Oracle Always Free / Linode / ...): DB = Neon, vectors = Qdrant Cloud, auth = Supabase,
+# pages = Vercel (proxies /api, /search, /images to API_DOMAIN). Caddy gets the HTTPS certificate by itself;
+# API_DOMAIN can be <public-ip>.sslip.io, so no domain is needed. Ports 80 and 443 must be open.
+# Secrets: deploy/api.env on the server (mode 600): IMGSEARCH_PG_DSN, IMGSEARCH_QDRANT_URL, IMGSEARCH_QDRANT_API_KEY,
+# IMGSEARCH_SUPABASE_URL, IMGSEARCH_SUPABASE_ANON_KEY, IMGSEARCH_ADMIN_EMAILS, IMGSEARCH_ALLOWED_ORIGINS, API_DOMAIN.
+# Start:  docker compose -f deploy/docker-compose.api.yml --env-file deploy/api.env up -d --build
+name: imgsearch
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: be/Dockerfile
+    restart: unless-stopped
+    env_file: api.env
+    environment:
+      IMGSEARCH_GRAPH_BACKEND: memory
+      IMGSEARCH_DIA_CHINH: cu_moi
+      IMGSEARCH_COOKIE_SECURE: "1"
+      IMGSEARCH_IMAGE_THREADS: "2"
+      IMGSEARCH_CAPTION_WORKERS: "2"
+      IMGSEARCH_IMG_DEADLINE_MS: "150"
+    volumes:
+      - ${IMGSEARCH_DATA_DIR:-/srv/imgsearch-data}:/data
+    ports:
+      - "127.0.0.1:8100:8100"   # checks over SSH
+  caddy:
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from "${API_DOMAIN:?set API_DOMAIN in deploy/api.env}" --to api:8100
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy_data:/data
+    depends_on: [api]
+volumes:
+  caddy_data:

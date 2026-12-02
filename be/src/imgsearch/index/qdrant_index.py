@@ -21,11 +21,16 @@ import uuid
 
 from qdrant_client import QdrantClient, models
 
-from .. import config, records
+import os
+
+from .. import config, descriptions, records
 from ..embed.build import load_store
 from ..search import lexical
 
 STATE = config.DATA / "state" / "index_state.json"
+# BM25 over the captions + the LLM description (descriptions.py), 30/11: scene words such as "khăn đỏ" or
+# "ảnh đen trắng" are often only in the description. IMGSEARCH_BM25_DESC=0 goes back to the captions alone.
+BM25_DESC = os.environ.get("IMGSEARCH_BM25_DESC", "1") == "1"
 
 
 def point_id(image_id: str) -> str:
@@ -79,6 +84,13 @@ def ensure_collection(client: QdrantClient, recreate: bool) -> None:
     )
     for field in ("tenant_id", "entity_ids", "leaf_labels", "place_ids", "provinces", "view"):
         client.create_payload_index(config.COLLECTION, field, models.PayloadSchemaType.KEYWORD)
+    ensure_caption_index(client)
+
+
+def ensure_caption_index(client: QdrantClient) -> None:
+    """Word index on captions: material queries ("cầu gỗ") match caption words (search._with_material, 01/12)."""
+    client.create_payload_index(config.COLLECTION, "captions", models.TextIndexParams(
+        type=models.TextIndexType.TEXT, tokenizer=models.TokenizerType.WORD, lowercase=True))
 
 
 def drop_orphans(client: QdrantClient, keep: set[str]) -> int:
@@ -103,7 +115,7 @@ def drop_orphans(client: QdrantClient, keep: set[str]) -> int:
 
 
 def sync_index(recreate: bool = False) -> dict:
-    client = QdrantClient(url=config.QDRANT_URL)
+    client = QdrantClient(url=config.QDRANT_URL, api_key=config.QDRANT_API_KEY)
     signature = {"collection": config.COLLECTION, "cap": config.CAPTION_MODEL, "img": config.IMAGE_MODEL,
                  "lexical": lexical.VERSION}
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
@@ -121,8 +133,11 @@ def sync_index(recreate: bool = False) -> dict:
 
     images = records.load_images()
     attrs = load_attributes()
-    texts = {r["image_id"]: records.caption_document(r) for r in images}
-    # Fixed at first build so existing points stay comparable; refreshed on --recreate.
+    text_of = descriptions.cap_text if BM25_DESC else records.caption_document
+    texts = {r["image_id"]: text_of(r) for r in images}
+    # Fixed at first build so existing points stay comparable; refreshed on --recreate or when the text kind changes.
+    if state.get("lexical_text") != BM25_DESC:
+        state.pop("average_length", None)
     average_length = state.get("average_length") or (
         sum(len(lexical.terms(t)) for t in texts.values()) / max(len(texts), 1))
 
@@ -132,7 +147,7 @@ def sync_index(recreate: bool = False) -> dict:
         if iid not in cap_at:
             continue  # not embedded yet; the next run picks it up
         payload = payload_for(record, attrs)
-        digest = hashlib.sha1(json.dumps([payload, cap_hashes[cap_at[iid]], iid in img_at],
+        digest = hashlib.sha1(json.dumps([payload, cap_hashes[cap_at[iid]], iid in img_at, hashlib.sha1(texts[iid].encode()).hexdigest()],
                                          sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
         current[iid] = digest
         if indexed.get(iid) == digest:
@@ -152,7 +167,7 @@ def sync_index(recreate: bool = False) -> dict:
     orphans = drop_orphans(client, {point_id(i) for i in current})
 
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps({"signature": signature, "average_length": average_length, "points": current}),
+    STATE.write_text(json.dumps({"signature": signature, "average_length": average_length, "lexical_text": BM25_DESC, "points": current}),
                      encoding="utf-8")
     return {"collection": config.COLLECTION, "upserted": len(points), "removed": len(removed), "orphans": orphans,
             "points_in_qdrant": client.count(config.COLLECTION, exact=True).count,

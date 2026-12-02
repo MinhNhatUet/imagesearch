@@ -15,7 +15,7 @@ services:
       IMGSEARCH_QDRANT_URL: http://qdrant:6333
       IMGSEARCH_NEO4J_URI: bolt://neo4j:7687
       IMGSEARCH_PG_HOST: postgres
-      IMGSEARCH_DIA_CHINH: moi
+      IMGSEARCH_DIA_CHINH: cu_moi
       # 2 cores (measured 29/11 with the API pinned to 2 cores: image deadline 150 ms -> Recall@10 0.865, p90 230 ms)
       IMGSEARCH_IMAGE_THREADS: "2"
       IMGSEARCH_CAPTION_WORKERS: "2"

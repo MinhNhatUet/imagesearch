@@ -22,7 +22,10 @@ API = "http://127.0.0.1:8100/search"
 COLUMNS = ["qid", "query", "rank", "image_id", "entity_names", "caption", "image_url", "dap_an_cu", "dung (1/2)"]
 
 
-def export(types: list[str], testset: str, name: str, k: int = 10) -> dict:
+def export(types: list[str], testset: str, name: str, k: int = 10, subtypes: list[str] | None = None,
+           per_subtype: int = 0, unjudged_only: bool = False) -> dict:
+    """subtypes / per_subtype: only those subtypes, a fixed random sample of each; unjudged_only: skip
+    (query, image) pairs a person already judged (eval.judgments), so nobody judges twice."""
     out_dir = config.EVAL / "judging"
     csv_path, html_path = out_dir / f"{name}.csv", out_dir / f"{name}.html"
     if csv_path.exists():
@@ -30,12 +33,26 @@ def export(types: list[str], testset: str, name: str, k: int = 10) -> dict:
             if any((r.get("dung (1/2)") or "").strip() for r in csv.DictReader(fh)):
                 raise SystemExit(f"{csv_path} already has answers; not overwriting")
     tests = [json.loads(l) for l in (config.EVAL / testset).open(encoding="utf-8")]
-    tests = [t for t in tests if t["type"] in types]
+    tests = [t for t in tests if t["type"] in types and (not subtypes or t["subtype"] in subtypes)]
+    if per_subtype:
+        import random
+        by: dict[str, list] = {}
+        for t in tests:
+            by.setdefault(t["subtype"], []).append(t)
+        tests = [t for group in by.values() for t in random.Random(20261130).sample(group, min(per_subtype, len(group)))]
+    seen = {}
+    if unjudged_only:
+        from .judgments import HUMAN_FILES, load  # only what a person judged is skipped: Claude's labels get judged again
+        for f in HUMAN_FILES:
+            for q, v in load(f).items():
+                seen.setdefault(q, set()).update(v["yes"] | v["no"])
     rows = []
     with httpx.Client(timeout=30, headers=config.api_headers()) as client:
         for t in tests:
             hits = client.get(API, params={"q": t["query"], "k": k}).json()["hits"]
             for rank, h in enumerate(hits, 1):
+                if h["image_id"] in seen.get(t["qid"], ()):
+                    continue
                 rows.append({"qid": t["qid"], "query": t["query"], "rank": rank, "image_id": h["image_id"],
                              "entity_names": " | ".join(h.get("entity_names") or []),
                              "caption": (h.get("captions") or [""])[0], "image_url": h.get("image_url", ""),
@@ -120,8 +137,12 @@ def main() -> None:
     p.add_argument("--type", nargs="+", default=["visual"])
     p.add_argument("--testset", default="testset_v1.jsonl")
     p.add_argument("--name", default=None)
+    p.add_argument("--subtypes", nargs="*", default=None)
+    p.add_argument("--per-subtype", type=int, default=0)
+    p.add_argument("--unjudged-only", action="store_true")
     args = p.parse_args()
-    print(json.dumps(export(args.type, args.testset, args.name or f"{'_'.join(args.type)}_top10"), ensure_ascii=False, indent=1))
+    print(json.dumps(export(args.type, args.testset, args.name or f"{'_'.join(args.type)}_top10", subtypes=args.subtypes,
+                            per_subtype=args.per_subtype, unjudged_only=args.unjudged_only), ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

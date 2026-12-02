@@ -12,7 +12,7 @@ import json
 
 import numpy as np
 
-from ..search import service
+from ..search import service, service_common  # tunables live in service_common since the 30/11 split
 from .rerank_ab import OUT, load, recall
 
 SWEEP = [("k", [10, 20, 30, 100]), ("desc.img", [1.0, 1.5, 3.0]), ("desc.bm25", [0.25, 1.0]), ("desc.cap", [0.5, 2.0]),
@@ -23,10 +23,10 @@ MAX_DROP = 0.005   # no test set may lose more than this on dev
 
 
 def apply(setting: dict) -> None:
-    service.RRF_K = setting["k"]
-    service.KNOWLEDGE_WEIGHT = setting["kb"]
-    service.BRANCH_WEIGHTS = {**service.BRANCH_WEIGHTS, "bm25": setting["named.bm25"]}
-    service.DESCRIPTIVE_WEIGHTS = {name: setting[f"desc.{name}"] for name in ("cap", "bm25", "img")}
+    service_common.RRF_K = setting["k"]
+    service_common.KNOWLEDGE_WEIGHT = setting["kb"]
+    service_common.BRANCH_WEIGHTS = {**service_common.BRANCH_WEIGHTS, "bm25": setting["named.bm25"]}
+    service_common.DESCRIPTIVE_WEIGHTS = {name: setting[f"desc.{name}"] for name in ("cap", "bm25", "img")}
 
 
 def memoise(function, key):

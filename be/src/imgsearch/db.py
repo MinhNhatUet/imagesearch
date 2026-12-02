@@ -97,15 +97,24 @@ def connect():
     return psycopg.connect(config.postgres_dsn(), row_factory=dict_row, autocommit=False)
 
 
+_pool = None
+
+
 @contextmanager
 def tx():
-    """One transaction: committed on success, rolled back on error."""
-    conn = connect()
-    try:
-        with conn:
-            yield conn
-    finally:
-        conn.close()
+    """One transaction: committed on success, rolled back on error. Connections come from a pool: a new one
+    to Neon costs ~750 ms (TLS + auth), which every signed-in request would otherwise pay."""
+    global _pool
+    if _pool is None:
+        from psycopg.rows import dict_row
+        from psycopg_pool import ConnectionPool
+        # prepare_threshold=None: no server-side prepared statements, which a pooled (PgBouncer) DSN may not keep;
+        # check: a dead idle connection (Neon scaled to zero, pooler timeout) is replaced, not handed out
+        _pool = ConnectionPool(config.postgres_dsn(), min_size=1, max_size=10, max_idle=240, open=True,
+                               kwargs={"row_factory": dict_row, "autocommit": False, "prepare_threshold": None},
+                               check=ConnectionPool.check_connection)
+    with _pool.connection() as conn:
+        yield conn
 
 
 def init() -> None:
@@ -141,19 +150,32 @@ SERVING = {  # table -> (file, key field)
 }
 
 
+def _sync_table(conn, table: str, key: str, rows: list[dict]) -> dict:
+    """Make `table` equal the rows by writing only what changed: the file goes into a TEMP table (no WAL),
+    then delete / update / insert the difference. A full TRUNCATE + COPY every 30 minutes rewrote ~110k rows
+    and filled Neon's history storage (30/11–01/12)."""
+    conn.execute(f"CREATE TEMP TABLE _new ({key} text PRIMARY KEY, data jsonb NOT NULL) ON COMMIT DROP")
+    with conn.cursor().copy(f"COPY _new ({key}, data) FROM STDIN") as cp:
+        for r in rows:
+            cp.write_row((r[key], json.dumps(r, ensure_ascii=False)))
+    out = {"rows": len(rows)}
+    out["deleted"] = conn.execute(f"DELETE FROM {table} t WHERE NOT EXISTS (SELECT 1 FROM _new n WHERE n.{key} = t.{key})").rowcount
+    out["updated"] = conn.execute(f"UPDATE {table} t SET data = n.data FROM _new n "
+                                  f"WHERE t.{key} = n.{key} AND t.data IS DISTINCT FROM n.data").rowcount
+    out["inserted"] = conn.execute(f"INSERT INTO {table} ({key}, data) SELECT {key}, data FROM _new n "
+                                   f"WHERE NOT EXISTS (SELECT 1 FROM {table} t WHERE t.{key} = n.{key})").rowcount
+    conn.execute("DROP TABLE _new")
+    return out
+
+
 def load_data() -> dict:
-    """Replace the serving tables with the pipeline's files, in one transaction (readers see the
-    old copy until commit). Corrections are imported from the JSON file only when the table is
-    empty: after that the database is where they are edited."""
+    """Bring the serving tables in line with the pipeline's files, in one transaction (readers see the
+    old copy until commit), writing only the rows that changed. Corrections are imported from the JSON
+    file only when the table is empty: after that the database is where they are edited."""
     counts = {}
     with tx() as conn:
         for table, (path, key) in SERVING.items():
-            rows = _jsonl(path)
-            conn.execute(f"TRUNCATE {table}")
-            with conn.cursor().copy(f"COPY {table} ({'image_id' if key == 'image_id' else 'entity_id'}, data) FROM STDIN") as cp:
-                for r in rows:
-                    cp.write_row((r[key], json.dumps(r, ensure_ascii=False)))
-            counts[table] = len(rows)
+            counts[table] = _sync_table(conn, table, key, _jsonl(path))
         if conn.execute("SELECT count(*) AS n FROM entity_corrections").fetchone()["n"] == 0:
             from . import corrections
             for c in corrections.load_file():

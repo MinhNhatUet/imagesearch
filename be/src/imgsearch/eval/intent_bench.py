@@ -36,7 +36,7 @@ from .. import config
 from .metrics import hit_at_k, recall_at_k
 
 TESTSET = "testset_intents_v1.jsonl"
-RECALL_TARGET, P90_TARGET, P95_TARGET = 0.85, 300.0, 500.0
+RECALL_TARGET, P90_TARGET, P95_TARGET = 0.9, 300.0, 500.0  # recall: overall and per type (user 01/12)
 SLA_CONCURRENCY = 1  # user 28/11: "p90 đo 1 request thôi" (was 10, decision 20/11)
 EXTRA_PARAMS: dict = {}  # --dia-chinh: sent with every /search request
 EXPECTED_PARTS = {"va_2": 2, "hoac_2": 2, "semicolon_2": 2, "cungvoi_2": 2, "named_visual": 2,
@@ -168,7 +168,7 @@ def main() -> None:
     parser.add_argument("--concurrency", type=int, nargs="+", default=[1, SLA_CONCURRENCY, 32])
     parser.add_argument("--load-requests", type=int, default=450, help="per concurrency level, split equally by type")
     parser.add_argument("--out", default=None, help="file name under db/eval/results/")
-    parser.add_argument("--dia-chinh", choices=["cu", "moi"], default=None, help="admin system mode of the API (28/11)")
+    parser.add_argument("--dia-chinh", choices=["cu", "moi", "cu_moi"], default=None, help="admin system mode of the API (28/11)")
     args = parser.parse_args()
     if args.dia_chinh:
         EXTRA_PARAMS["dia_chinh"] = args.dia_chinh
@@ -180,7 +180,7 @@ def main() -> None:
         import httpx
         from qdrant_client import QdrantClient
         health = httpx.get(f"{args.url}/healthz", timeout=10).json()
-        points = QdrantClient(url=config.QDRANT_URL).count(config.COLLECTION, exact=True).count
+        points = QdrantClient(url=config.QDRANT_URL, api_key=config.QDRANT_API_KEY).count(config.COLLECTION, exact=True).count
         report["conditions"] = {
             "service": health, "dia_chinh": EXTRA_PARAMS.get("dia_chinh", "server default"), "corpus_points": points, "approved_images": config.approved_image_count(),
             "hardware": f"{platform.processor() or platform.machine()}, {os.cpu_count()} logical CPUs, no GPU",
@@ -195,8 +195,12 @@ def main() -> None:
         report["quality_run"] = {"errors": sum(r["error"] for r in records),
                                  "degraded": sum(r["degraded"] for r in records),
                                  "cached": sum(r["cached"] for r in records)}
-        if report["quality"]["ALL"]["recall@10"] <= RECALL_TARGET:
-            failures.append(f"Recall@10 ALL {report['quality']['ALL']['recall@10']} <= {RECALL_TARGET}")
+        for key in ["ALL", *sorted({t["type"] for t in tests})]:
+            if report["quality"][key]["recall@10"] < RECALL_TARGET:
+                failures.append(f"Recall@10 {key} {report['quality'][key]['recall@10']} < {RECALL_TARGET}")
+        per_query = [{"qid": t["qid"], "type": subkey(t) or t["type"], "query": t["query"],
+                      "recall@10": recall_at_k(ranked.get(t["qid"], []), set(t["relevant"])),
+                      "hits": ranked.get(t["qid"], []), "relevant": t["relevant"]} for t in tests]
         if not args.quality_only:
             by_type = collections.defaultdict(list)
             for t in tests:
@@ -225,7 +229,7 @@ def main() -> None:
                 p90, p95 = rows["ALL"]["p90_ms"], rows["ALL"]["p95_ms"]
                 if c == SLA_CONCURRENCY and (p90 > P90_TARGET or p95 > P95_TARGET):
                     failures.append(f"concurrency {c}: p90 {p90} ms / p95 {p95} ms")
-    report["targets"] = {"recall@10_all_gt": RECALL_TARGET, "p90_ms_le": P90_TARGET, "p95_ms_le": P95_TARGET,
+    report["targets"] = {"recall@10_ge": RECALL_TARGET, "p90_ms_le": P90_TARGET, "p95_ms_le": P95_TARGET,
                          "sla_concurrency": SLA_CONCURRENCY,
                          "failed": failures}
     text = json.dumps(report, ensure_ascii=False, indent=1)
@@ -234,6 +238,9 @@ def main() -> None:
         out = config.EVAL / "results" / args.out
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text, encoding="utf-8")
+        if not args.routing_only:  # misses to inspect: <out>.perquery.jsonl
+            out.with_suffix(".perquery.jsonl").write_text(
+                "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in per_query), encoding="utf-8")
     raise SystemExit(1 if failures else 0)
 
 

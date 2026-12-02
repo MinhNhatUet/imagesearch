@@ -28,3 +28,12 @@ deploy/oracle.env
 .claude/
 .mcp.json
 be/src/imgsearch/mcp_server.py
+.neon
+node_modules/
+
+# scratch: Heroku build staging, exported images (tens of GB), test scripts (02/12)
+/work/
+# local tooling, not part of the app (user rule 29/11: only be/, fe/, deploy/, README, PRD, ARCHITECTURE)
+/neon.ts
+/package.json
+/package-lock.json

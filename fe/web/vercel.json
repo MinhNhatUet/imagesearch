@@ -1,0 +1,21 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://BACKEND_HOST/api/:path*" },
+    { "source": "/images/:path*", "destination": "https://BACKEND_HOST/images/:path*" },
+    { "source": "/admin/reload", "destination": "https://BACKEND_HOST/admin/reload" },
+    { "source": "/healthz", "destination": "https://BACKEND_HOST/healthz" },
+    { "source": "/static/:path*", "destination": "/:path*" },
+    { "source": "/search", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    }
+  ]
+}

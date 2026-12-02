@@ -1,4 +1,5 @@
-"""Pure-description vectors (plan doc 8.22): e5-small over records.description_document (captions without entity
+"""Pure-description vectors (plan doc 8.22): e5-small over the LLM description of the image (descriptions.py; since
+30/11: "màu cam" is diluted in the long caption vector), else records.description_document (captions without entity
 names or group labels), in their own Qdrant collection with the same point ids as the main one, so the search
 can fuse them for descriptive queries. Only images whose description text changed are re-encoded.
 
@@ -12,7 +13,7 @@ import json
 import numpy as np
 from qdrant_client import QdrantClient, models
 
-from .. import config, records
+from .. import config, descriptions, records
 from ..embed.encoders import load_encoder
 from .qdrant_index import point_id
 
@@ -22,7 +23,8 @@ STORE = config.DATA / "embeddings" / "e5-small-desc.npz"
 
 def build() -> dict:
     images = records.load_images()
-    texts = {r["image_id"]: records.description_document(r) for r in images}
+    llm = descriptions.load()
+    texts = {r["image_id"]: llm.get(r["image_id"]) or records.description_document(r) for r in images}
     texts = {i: t for i, t in texts.items() if t}
     digest = {i: hashlib.sha1(t.encode("utf-8")).hexdigest() for i, t in texts.items()}
     old = {}
@@ -43,7 +45,7 @@ def build() -> dict:
     np.savez(tmp, ids=np.array(ids), hashes=np.array([digest[i] for i in ids]), vectors=np.stack([vecs[i] for i in ids]).astype(np.float32))
     tmp.replace(STORE)
 
-    client = QdrantClient(url=config.QDRANT_URL)
+    client = QdrantClient(url=config.QDRANT_URL, api_key=config.QDRANT_API_KEY)
     if client.collection_exists(COLLECTION):
         client.delete_collection(COLLECTION)  # derived copy, rebuilt whole from the store above
     client.create_collection(COLLECTION, vectors_config={"desc": models.VectorParams(size=config.MODELS["e5-small"]["dim"], distance=models.Distance.COSINE)})

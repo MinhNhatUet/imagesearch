@@ -1,0 +1,55 @@
+# API on this (personal) machine for the online site: DB = Neon, vectors = Qdrant Cloud, auth = Supabase,
+# pages = Vercel (proxies /api, /search, /images to the tunnel). cloudflared opens a free quick tunnel (no account):
+# https://<random>.trycloudflare.com, a new name each time the tunnel restarts -> deploy/local_up.sh re-points Vercel.
+# Only the keys below enter the container (not the whole .env).
+#   bash deploy/local_up.sh
+name: imgsearch-online
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/hf_space.Dockerfile
+    restart: unless-stopped
+    command: ["uvicorn", "imgsearch.api.app:app", "--host", "0.0.0.0", "--port", "8100",
+              "--proxy-headers", "--forwarded-allow-ips", "*"]
+    environment:
+      IMGSEARCH_PG_DSN: ${DATABASE_URL:?run neon env pull}
+      # vectors from the Qdrant of db/docker-compose.yml on this machine: Qdrant Cloud answered in ~180 ms a call
+      # from here, ~1.1 s p90 a search (30/11); it keeps a copy. Back to the cloud: IMGSEARCH_QDRANT_URL_API=cloud URL
+      # and IMGSEARCH_QDRANT_API_KEY_API=its key in .env
+      IMGSEARCH_QDRANT_URL: ${IMGSEARCH_QDRANT_URL_API:-http://qdrant:6333}
+      IMGSEARCH_QDRANT_API_KEY: ${IMGSEARCH_QDRANT_API_KEY_API:-}
+      # admin graph explorer queries Neo4j directly (search itself reads the graph in memory): the Neo4j of
+      # db/docker-compose.yml on this machine, loaded from db/graph by imgsearch.graph.neo4j_load
+      IMGSEARCH_NEO4J_URI: bolt://neo4j:7687
+      IMGSEARCH_NEO4J_PASSWORD: ${NEO4J_PASSWORD:?}
+      IMGSEARCH_SUPABASE_URL: ${SUPABASE_URL:?}
+      IMGSEARCH_SUPABASE_ANON_KEY: ${SUPABASE_PUBLISHABLE_KEY:?}
+      IMGSEARCH_SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?}   # server side only: sign-ups made by the API
+      IMGSEARCH_ADMIN_EMAILS: ${IMGSEARCH_ADMIN_EMAILS:-}
+      IMGSEARCH_ALLOWED_ORIGINS: ${IMGSEARCH_ALLOWED_ORIGINS:?}
+      IMGSEARCH_SERVICE_TOKEN: ${IMGSEARCH_SERVICE_TOKEN:-}
+      IMGSEARCH_COOKIE_SECURE: "1"
+      IMGSEARCH_RERANK: ${IMGSEARCH_RERANK:-0}   # cross-encoder rerank (search/rerank.py); A/B 30/11
+      IMGSEARCH_DESC_WEIGHT: ${IMGSEARCH_DESC_WEIGHT:-0}   # LLM-description branch (index/desc_index.py); A/B 01/12
+      IMGSEARCH_ONNX_VARIANT: ${IMGSEARCH_ONNX_VARIANT:-fp32}   # int8 for small hosts (config.ONNX_VARIANT)
+      # agentic search (search/agent.py): an OpenAI-compatible endpoint; empty key = plain search fallback
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OPENAI_BUDGET_USD: ${OPENAI_BUDGET_USD:-0}
+    volumes:
+      - ../db:/data
+    ports:
+      - "127.0.0.1:8110:8100"   # local checks
+    networks: [default, db]
+  tunnel:
+    image: cloudflare/cloudflared:2025.4.0
+    restart: unless-stopped
+    # QUIC (default): http2 was worse here (30/11, 37 of 150 searches failed, p90 1.75 s vs ~0.8 s)
+    command: tunnel --no-autoupdate --url http://api:8100
+    depends_on: [api]
+networks:
+  db:
+    name: imgsearch_default   # the network of db/docker-compose.yml (its qdrant service)
+    external: true

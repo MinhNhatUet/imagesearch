@@ -6,6 +6,7 @@ import re
 import unicodedata
 
 from . import config
+from .kinds import KIND_HEADS  # shared kind vocabulary (kinds.py)
 
 
 def load_images() -> list[dict]:
@@ -32,10 +33,6 @@ def strip_accents(text: str) -> str:
     return "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
 
 
-KIND_HEADS = sorted(["nhà thờ", "chùa", "đền", "đình", "miếu", "lăng", "tháp", "bãi", "bãi biển", "cầu", "chợ", "cảng", "bến",
-                     "sân", "công viên", "bệnh viện", "khách sạn", "nhà hàng", "trung tâm", "tượng đài", "tượng", "nghĩa trang",
-                     "bảo tàng", "nhà máy", "trạm", "bưu điện", "nhà ga", "ga", "trường", "khu", "tòa nhà", "toà nhà", "cửa hàng",
-                     "siêu thị", "quảng trường", "hồ", "núi", "đảo", "thác", "hang", "động", "vườn", "cột mốc", "nhà"], key=len, reverse=True)
 
 
 def description_document(record: dict) -> str:

@@ -36,6 +36,8 @@ JUDGED_FILES = [JUDGED, config.EVAL / "judging" / "visual_top10_claude_20261124.
                 config.EVAL / "judging" / "mo_ta_chot_20261129_claude_judged.csv",
                 config.EVAL / "judging" / "mo_ta_chot_20261129b_claude_judged.csv"]  # 2nd batch: fine-tuned SigLIP top 10
 ANSWER = "dung (1/2)"
+# a person judged these (no "claude" in the name); testset v2 (30/11) is built from human labels only
+HUMAN_FILES = [f for f in JUDGED_FILES if "claude" not in f.name]
 
 
 def load(path=None) -> dict[str, dict[str, set[str]]]:

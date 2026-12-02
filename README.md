@@ -1,4 +1,4 @@
-# Dấu Việt: tìm ảnh địa điểm Việt Nam
+# VieImage: tìm ảnh địa điểm Việt Nam
 
 Tìm ảnh bằng câu tiếng Việt (một ý, nhiều ý, nhiều bước qua đồ thị) hoặc bằng ảnh, trên các ảnh đã được duyệt từ báo điện tử.
 

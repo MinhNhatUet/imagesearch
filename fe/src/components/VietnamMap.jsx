@@ -56,10 +56,10 @@ export default function VietnamMap({ className = "" }) {
   };
 
   return (
-    <div ref={box} className={`relative bg-gradient-to-br from-[#CFE7F5] via-[#A9D3EC] to-[#7DB8DD] dark:from-[#1E3A4C] dark:to-[#10283A] p-5 sm:p-6 overflow-hidden ${className}`}>
+    <div ref={box} className={`relative bg-gradient-to-br from-[#CFE7F5] via-[#A9D3EC] to-[#7DB8DD] dark:from-[#1E3A4C] dark:to-[#10283A] p-3 sm:p-6 overflow-hidden ${className}`}>
       <svg
         viewBox={`0 0 ${map.w} ${map.h}`}
-        className="w-full max-w-[440px] mx-auto lg:w-auto lg:h-[min(78vh,640px)]"
+        className="block h-[min(40dvh,calc(100dvh-460px))] min-h-[160px] w-auto mx-auto lg:h-[min(78vh,640px)]"
         role="group"
         aria-label="Bản đồ Việt Nam với các khu du lịch"
         aria-hidden={open ? "true" : undefined}

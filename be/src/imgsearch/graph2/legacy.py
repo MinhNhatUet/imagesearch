@@ -206,7 +206,26 @@ def run() -> dict:
     for nid in [n for n in nodes if nodes[n]["kind"] == "entity"]:
         mapped(nid)  # every entity, also those with no edge
     # no image nodes since 28/11 (user): image -> entity links live in current/images.jsonl (records.images_of_entities)
-    missing = [e for e in out_e if e["src"] not in out_n or e["dst"] not in out_n]
+    # "<word> nhất" in an entity's own page title ("lớn nhất Đông Dương"): graph2 has no such step and search
+    # ranks "to nhất / cổ nhất ..." by these SUPERLATIVE edges (lost with the switch to graph2, put back 30/11)
+    from .. import records
+    from ..graph.build import add_superlatives
+    images = records.load_images()
+    ents = {l["entity_id"]: (l["entity_name"], l["leaf_label"]) for r in images for l in r["links"]}
+    add_superlatives(images, ents, lambda nid, kind, label: node(nid, kind, label),
+                     lambda s, p, o, source, text, **extra: edge(s, p, o, {"source": source, "evidence": text}, **extra))
+    # sizes for "cao / to / dài / rộng nhất" (external.sizes: Wikidata, else article attributes)
+    sizes_file = config.DATA / "external" / "wikidata" / "sizes.jsonl"
+    for line in open(sizes_file, encoding="utf-8") if sizes_file.exists() else []:
+        s = json.loads(line)
+        n = out_n.get("entity:" + s["entity_id"])
+        if n is not None:
+            keys = ("height_m", "area_m2", "length_m", "floors", "year_built")
+            n.update({k: s[k] for k in keys + tuple("in_" + k for k in keys) if k in s})  # in_*: of what it is part of
+            if "year_built" in s:  # Wikidata's year beats the one the articles give
+                n["year_built_source"] = f"Wikidata {s['qid']}" + (" (trùng tên)" if s.get("via") else "")
+            n["size_source"] = s.get("height_note") or s.get("source", "")
+    missing =[e for e in out_e if e["src"] not in out_n or e["dst"] not in out_n]
     if missing:
         raise SystemExit(f"legacy export: {len(missing)} edges to unknown nodes, e.g. {missing[0]}")
     tmp = DST.with_name("graph.tmp")

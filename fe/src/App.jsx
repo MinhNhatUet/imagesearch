@@ -5,6 +5,8 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import AuthPage from "./pages/AuthPage";
 import SearchPage from "./pages/SearchPage";
 import AdminDashboard from "./pages/AdminDashboard";
+import LandingPage from "./pages/LandingPage";
+
 
 export default function App() {
   return (
@@ -13,8 +15,10 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<AuthPage />} />
+            {/* "/" is always the landing page; the search page is at /search (user 30/11) */}
+            <Route path="/" element={<LandingPage />} />
             <Route
-              path="/"
+              path="/search"
               element={
                 <ProtectedRoute>
                   <SearchPage />

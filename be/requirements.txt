@@ -17,5 +17,5 @@ mcp>=2.3,<3
 onnxruntime>=1.20
 onnx
 onnxscript
-psycopg[binary]==3.2.3
+psycopg[binary,pool]==3.2.3
 openai>=1.50,<4  # agentic search (search/agent.py), OpenAI-compatible endpoint

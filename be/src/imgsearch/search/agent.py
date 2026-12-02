@@ -12,6 +12,7 @@ Spending: data/agent_spend.json {"usd": total}, priced per million tokens with P
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 from collections import OrderedDict
@@ -38,8 +39,10 @@ TOOLS = [{"type": "function", "function": {
 
 
 def settings() -> dict[str, str]:
-    """OPENAI_* from the project .env (values never printed)."""
-    out = {}
+    """OPENAI_* from the environment (containers, Heroku config vars), else the project .env (values never printed)."""
+    out = {k: v for k, v in os.environ.items() if k.startswith("OPENAI_") and v}
+    if out.get("OPENAI_API_KEY"):
+        return out
     path = config.ENV_FILE
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():

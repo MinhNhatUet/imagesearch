@@ -128,11 +128,23 @@ export default function AdminDashboard() {
             <Link to="/" className="flex items-center gap-2.5">
               <BrandLogo className="w-8 h-8" />
               <div>
-                <p className="font-semibold text-sm text-son dark:text-white">Dấu Việt</p>
+                <p className="font-semibold text-sm text-son dark:text-white">VieImage</p>
                 <p className="text-[11px] text-slate-500">Admin Console</p>
               </div>
             </Link>
-            <ThemeToggle />
+            <div className="flex items-center gap-1">
+              {/* phones: the bottom block with these two is hidden below md */}
+              <Link to="/search" aria-label="Về trang tìm kiếm" title="Về trang tìm kiếm"
+                className="md:hidden p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+                <Search className="w-5 h-5 text-son" />
+              </Link>
+              <button type="button" aria-label="Đăng xuất" title="Đăng xuất"
+                onClick={async () => { await logout(); navigate("/login"); }}
+                className="md:hidden p-2 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50">
+                <LogOut className="w-5 h-5" />
+              </button>
+              <ThemeToggle />
+            </div>
           </div>
 
           <nav className="flex md:flex-col gap-1.5 overflow-x-auto">
@@ -155,7 +167,7 @@ export default function AdminDashboard() {
 
         <div className="pt-4 border-t border-slate-200 dark:border-slate-800 hidden md:flex flex-col gap-2">
           <Link
-            to="/"
+            to="/search"
             className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <Search className="w-4 h-4 text-son" /> Về trang tìm kiếm

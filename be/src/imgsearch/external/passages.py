@@ -121,7 +121,7 @@ def upload() -> dict:
     UUID made from the passage id, then delete points of passages that no longer exist."""
     import uuid
     from qdrant_client import QdrantClient, models
-    client = QdrantClient(url=config.QDRANT_URL, timeout=60)
+    client = QdrantClient(url=config.QDRANT_URL, api_key=config.QDRANT_API_KEY, timeout=60)
     if not client.collection_exists(COLLECTION):
         client.create_collection(COLLECTION, vectors_config=models.VectorParams(size=384, distance=models.Distance.COSINE))
         client.create_payload_index(COLLECTION, "source", models.PayloadSchemaType.KEYWORD)

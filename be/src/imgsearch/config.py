@@ -17,6 +17,17 @@ EMBEDDINGS = DATA / "embeddings"
 EVAL = DATA / "eval"
 
 QDRANT_URL = os.environ.get("IMGSEARCH_QDRANT_URL", "http://127.0.0.1:6333")
+QDRANT_API_KEY = os.environ.get("IMGSEARCH_QDRANT_API_KEY") or None  # Qdrant Cloud; unset for the local service
+# Supabase Auth (sign-in hosted apart from the API): set both to switch the password login off; the API then
+# trades a Supabase access token for its own session (auth.supabase_login). Emails in IMGSEARCH_ADMIN_EMAILS
+# become admin on their first sign-in.
+SUPABASE_URL = (os.environ.get("IMGSEARCH_SUPABASE_URL") or os.environ.get("SUPABASE_URL", "")).rstrip("/")
+SUPABASE_ANON_KEY = os.environ.get("IMGSEARCH_SUPABASE_ANON_KEY") or os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+# server-only key: the API makes sign-ups itself, confirmed at once (no email: the free mailer allows a few an hour)
+SUPABASE_SECRET_KEY = os.environ.get("IMGSEARCH_SUPABASE_SECRET_KEY") or os.environ.get("SUPABASE_SECRET_KEY", "")
+ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("IMGSEARCH_ADMIN_EMAILS", "").split(",") if e.strip()}
+# Origins besides the API's own allowed to send state-changing requests (the frontend host proxying to the API)
+ALLOWED_ORIGINS = {o.strip().rstrip("/") for o in os.environ.get("IMGSEARCH_ALLOWED_ORIGINS", "").split(",") if o.strip()}
 COLLECTION = os.environ.get("IMGSEARCH_COLLECTION", "images_v1")
 PASSAGE_COLLECTION = os.environ.get("IMGSEARCH_PASSAGE_COLLECTION", "passages_v1")
 DEFAULT_TENANT = "default"
@@ -45,6 +56,9 @@ IMAGE_QUERY_MODEL = os.environ.get("IMGSEARCH_IMAGE_QUERY_MODEL", IMAGE_MODEL)
 # imgsearch.embed.onnx_export) and falls back to PyTorch when the file is missing.
 # int8 was measured and rejected: e5-small Recall@10 0.820 -> 0.810, SigLIP 2 text 0.320 -> 0.204.
 QUERY_ENCODER_RUNTIME = os.environ.get("IMGSEARCH_QUERY_RUNTIME", "onnx")
+# ONNX weights: fp32 (default) or int8 (model.int8.onnx / vision.int8.onnx, onnxruntime quantize_dynamic). int8 is for
+# small hosts: the API took 2.8 GB with fp32 (SigLIP2 text 1.4 GB), Heroku Standard-2X has 1 GB (02/12).
+ONNX_VARIANT = os.environ.get("IMGSEARCH_ONNX_VARIANT", "fp32")
 # Caption encoder (e5-small): batching and intra-op threads gain little on CPU, parallel
 # single-threaded calls on one session gain a lot. Measured 2026-11-14, 16 logical CPUs:
 # 4 threads x 1 worker 216 queries/s (4.6 ms per call); 1 thread x 6 workers 423 queries/s (13 ms per call).
@@ -80,7 +94,9 @@ def secret(name: str) -> str:
 
 def postgres_dsn() -> str:
     """Postgres connection string; IMGSEARCH_PG_DSN overrides the .env password."""
-    dsn = os.environ.get("IMGSEARCH_PG_DSN")
+    # Neon: DATABASE_URL is its pooled string (neon env pull), right for per-request connections; environment only,
+    # so the offline machine keeps its local database even with the Neon keys in .env
+    dsn = os.environ.get("IMGSEARCH_PG_DSN") or os.environ.get("DATABASE_URL")
     if dsn:
         return dsn
     return (f"host={os.environ.get('IMGSEARCH_PG_HOST', '127.0.0.1')} port=5432 dbname=imgsearch "

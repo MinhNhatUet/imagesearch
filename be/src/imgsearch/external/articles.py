@@ -28,7 +28,6 @@ from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 import httpx
-import trafilatura
 
 from .. import config, records
 from . import page_text
@@ -158,6 +157,7 @@ class Fetcher:
                     "status": f"error:{type(exc).__name__}"}
 
     def _fetch(self, page: dict) -> dict:
+        import trafilatura  # crawl-only dependency: the API imports this module but never crawls
         url, site = page["url"], urlparse(page["url"]).netloc
         out = {**page, "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         with self.locks[site]:
@@ -356,6 +356,7 @@ def _render(url: str) -> str:
 
 
 def _extract(page: dict, html: str, how: str) -> dict:
+    import trafilatura
     try:
         text = trafilatura.extract(html, include_comments=False, include_tables=False, favor_precision=True) or ""
     except Exception:  # noqa: BLE001

@@ -138,7 +138,7 @@ def main() -> None:
     used = {t["original"] for t in load(DIR / "paraphrase_v1.jsonl")}  # already used to develop the router
     tasks = pick(tests, used)
     ids = sorted({i for t in tasks for p in t["pieces"] for i in p["images"]})
-    found = QdrantClient(url=config.QDRANT_URL).retrieve(config.COLLECTION, ids=[point_id(i) for i in ids], with_payload=["image_id", "image_url"])
+    found = QdrantClient(url=config.QDRANT_URL, api_key=config.QDRANT_API_KEY).retrieve(config.COLLECTION, ids=[point_id(i) for i in ids], with_payload=["image_id", "image_url"])
     urls = {p.payload["image_id"]: p.payload["image_url"] for p in found}
     (DIR / "human_tasks_v1.jsonl").write_text("".join(json.dumps(t, ensure_ascii=False) + "\n" for t in tasks), encoding="utf-8")
     shown = [{"qid": t["qid"], "pieces": [{"fields": p["fields"], "images": [urls[i] for i in p["images"] if urls.get(i)]}

@@ -40,7 +40,7 @@ class PassageIndex:
         self.matrix = np.zeros((0, 384), np.float32)
         try:
             from qdrant_client import QdrantClient
-            client = client or QdrantClient(url=config.QDRANT_URL, prefer_grpc=True, timeout=5)
+            client = client or QdrantClient(url=config.QDRANT_URL, api_key=config.QDRANT_API_KEY, prefer_grpc=True, timeout=5)
             if client.collection_exists(config.PASSAGE_COLLECTION):
                 self.client = client
                 return

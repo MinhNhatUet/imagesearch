@@ -5,6 +5,35 @@ export const setCsrfToken = (t) => {
   csrfToken = t || "";
 };
 
+// Backup backend (01/12): the Netlify site proxies /api to the main server (Heroku) and /b/api to the backup on
+// the local machine. Both share the Neon database, so the session and CSRF token are valid on either.
+// Only "unreachable" answers switch over (network error, 502/503/504 from the proxy or the platform): the request
+// never reached the app, so retrying a POST does not apply it twice. After a switch the backup is used for 2 minutes.
+const BACKUP_PREFIX = import.meta.env.VITE_BACKUP_PREFIX || "";  // "/b" only in the Netlify build (deploy/push_netlify.sh)
+const DOWN = new Set([502, 503, 504]);
+let backupUntil = 0;
+
+async function fetchWithBackup(path, init) {
+  const backup = () => fetch(`${BASE_URL}${BACKUP_PREFIX}${path}`, init);
+  if (!BACKUP_PREFIX) return fetch(`${BASE_URL}${path}`, init);
+  if (Date.now() < backupUntil) return backup();
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, init);
+    if (!DOWN.has(res.status)) return res;
+  } catch {
+    // main server unreachable
+  }
+  try {
+    const alt = await backup();
+    if (!DOWN.has(alt.status)) backupUntil = Date.now() + 120_000;
+    return alt;
+  } catch (e) {
+    if (res) return res;
+    throw e;
+  }
+}
+
 async function request(path, options = {}) {
   const isFormData = options.body instanceof FormData;
   const method = (options.method || "GET").toUpperCase();
@@ -17,17 +46,14 @@ async function request(path, options = {}) {
 
   let res;
   try {
-    res = await fetch(`${BASE_URL}${path}`, {
-      credentials: "same-origin",
-      ...options,
-      headers,
-    });
+    res = await fetchWithBackup(path, { credentials: "same-origin", ...options, headers });
   } catch {
     throw new Error("Không thể kết nối tới máy chủ tìm kiếm. Kiểm tra API đang chạy rồi thử lại.");
   }
 
   if (res.status === 401) {
-    if (window.location.pathname !== "/login") {
+    // the session check at start-up (/api/me) answers 401 to every visitor: they stay on the landing page
+    if (path !== "/api/me" && window.location.pathname !== "/login") {
       window.location.assign("/login");
     }
     throw new Error("Phiên đăng nhập đã hết hạn hoặc sai thông tin.");
@@ -42,11 +68,12 @@ async function request(path, options = {}) {
   }
 
   if (!res.ok) {
-    const msg =
-      data?.detail ||
-      data?.message ||
-      (typeof data === "string" && data) ||
-      `Lỗi máy chủ (${res.status})`;
+    // only a short message the API wrote is shown; an HTML error page from the host (API restarting,
+    // tunnel down) or a validation list becomes one plain sentence instead of a screen of markup
+    const said = typeof data?.detail === "string" ? data.detail : typeof data?.message === "string" ? data.message : "";
+    const msg = said && said.length <= 300 ? said
+      : res.status >= 500 ? "Máy chủ tìm kiếm đang khởi động lại hoặc tạm thời không phản hồi. Thử lại sau ít phút."
+      : `Yêu cầu không hợp lệ (${res.status}).`;
     throw new Error(msg);
   }
 
@@ -88,7 +115,34 @@ export const authAPI = {
   // open sign-up: creates a normal account and signs it in
   register: (payload) => request("/api/register", { method: "POST", body: JSON.stringify(payload) }),
   logout: () => request("/api/logout", { method: "POST" }),
+  // Supabase access token -> the API's own session cookie
+  loginSupabase: (access_token) =>
+    request("/api/login/supabase", { method: "POST", body: JSON.stringify({ access_token }) }),
 };
+
+// Sign-in hosted at Supabase Auth when both are set at build time (VITE_* keys of nhat/.env); else the API's own login
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
+export const supabaseEnabled = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+// email + password at Supabase -> access token, or null after a sign-up that waits for the email confirmation
+export async function supabaseAuth(signup, email, password) {
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/auth/v1/${signup ? "signup" : "token?grant_type=password"}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ email, password }),
+    });
+  } catch {
+    throw new Error("Không kết nối được máy chủ đăng nhập.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.msg || data.error_description || data.message || `Lỗi đăng nhập (${res.status})`);
+  }
+  return data.access_token || null;
+}
 
 export const searchAPI = {
   suggest: (q) => request(`/api/suggest?${new URLSearchParams({ q })}`),
@@ -101,24 +155,24 @@ export const searchAPI = {
     request("/api/me/history/delete", { method: "POST", body: JSON.stringify({ query }) }),
   text: ({ q, k = 24 }) => {
     const params = new URLSearchParams({ q, k: String(k) });
-    return request(`/search?${params.toString()}`);
+    return request(`/api/search?${params.toString()}`);
   },
   // Agent mode (API /search/agent): an LLM splits and rewrites the query, then the basic search runs each part.
   agent: ({ q, k = 24 }) => {
     const params = new URLSearchParams({ q, k: String(k) });
-    return request(`/search/agent?${params.toString()}`);
+    return request(`/api/search/agent?${params.toString()}`);
   },
   image: (file, k = 24) => {
     const form = new FormData();
     form.append("file", file);
-    return request(`/search/image?k=${k}`, {
+    return request(`/api/search/image?k=${k}`, {
       method: "POST",
       body: form,
     });
   },
   similar: (image_id, k = 24) => {
     const params = new URLSearchParams({ image_id, k: String(k) });
-    return request(`/search/similar?${params.toString()}`);
+    return request(`/api/search/similar?${params.toString()}`);
   },
 };
 

@@ -25,7 +25,8 @@ const radius = (n, sel) => (sel ? 15 : n.kind === "entity" ? 11 : 8.5);
 // Neo4j-Browser-like canvas: drag nodes (they stay where dropped, double-click to release), drag the
 // background to pan, wheel to zoom at the cursor, click a node to select it, double-click to expand its
 // neighbours, Shift+drag from one node to another to add a relation, click a relation to delete it.
-// Nothing is faded; relation names show around the focused node (hovered, else selected).
+// A selected node shows only itself, its direct neighbours and the relations between them (user 01/12);
+// relation names show around the focused node (hovered, else selected).
 export default function GraphCanvas({ nodes, links, selected, onSelect, onExpand, onLinkClick, onConnect, className = "" }) {
   const svgRef = useRef(null);
   const sim = useRef(null);
@@ -174,6 +175,15 @@ export default function GraphCanvas({ nodes, links, selected, onSelect, onExpand
     }
     return s;
   }, [focus, ls, ns.size]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = useMemo(() => { // selected node + direct neighbours; null = everything
+    if (!selected) return null;
+    const s = new Set([selected]);
+    for (const l of ls) {
+      if (l.source.id === selected) s.add(l.target.id);
+      if (l.target.id === selected) s.add(l.source.id);
+    }
+    return s;
+  }, [selected, ls, ns.size]); // eslint-disable-line react-hooks/exhaustive-deps
   const kinds = useMemo(() => {
     const c = new Map();
     for (const n of ns.values()) c.set(n.kind, (c.get(n.kind) || 0) + 1);
@@ -205,6 +215,7 @@ export default function GraphCanvas({ nodes, links, selected, onSelect, onExpand
           {ls.map((l, i) => {
             const { source: s, target: t } = l;
             if (s.x === undefined || t.x === undefined) return null;
+            if (shown && s.id !== selected && t.id !== selected) return null;
             const on = focus && (s.id === focus || t.id === focus);
             const rs = radius(s, s.id === selected), rt = radius(t, t.id === selected);
             const dx = t.x - s.x, dy = t.y - s.y, len = Math.hypot(dx, dy) || 1;
@@ -230,7 +241,7 @@ export default function GraphCanvas({ nodes, links, selected, onSelect, onExpand
           })}
           {temp && <line x1={temp.x1} y1={temp.y1} x2={temp.x2} y2={temp.y2} stroke="#D62828" strokeDasharray="5 4" strokeWidth="2" />}
           {[...ns.values()].map((n) => {
-            if (n.x === undefined) return null;
+            if (n.x === undefined || (shown && !shown.has(n.id))) return null;
             const sel = n.id === selected;
             const r = radius(n, sel);
             const label = sel || near.has(n.id) || allLabels;
