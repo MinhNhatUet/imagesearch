@@ -70,7 +70,11 @@ def routing(tests: list[dict]) -> dict:
     from ..search.service import SearchService
     from ..search.multihop import route
     linker = EntityLinker()
-    hop = MultiHop(open_store()[0], linker) if config.graph_enabled() else None
+    enc = None
+    if os.environ.get("IMGSEARCH_HOP_GUESS", "1") != "0":  # same connector guessing as the service (hop_connectors.py)
+        from ..embed.onnx_encoders import OnnxTextEncoder
+        enc = OnnxTextEncoder(config.CAPTION_MODEL, "fp32")
+    hop = MultiHop(open_store()[0], linker, enc) if config.graph_enabled() else None
     protected = SearchService._names_with_connectors()
     by = collections.defaultdict(lambda: {"n": 0, "ok": 0, "examples": []})
     for t in tests:

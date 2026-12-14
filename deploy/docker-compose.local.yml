@@ -19,8 +19,9 @@ services:
       # and IMGSEARCH_QDRANT_API_KEY_API=its key in .env
       IMGSEARCH_QDRANT_URL: ${IMGSEARCH_QDRANT_URL_API:-http://qdrant:6333}
       IMGSEARCH_QDRANT_API_KEY: ${IMGSEARCH_QDRANT_API_KEY_API:-}
-      # admin graph explorer queries Neo4j directly (search itself reads the graph in memory): the Neo4j of
-      # db/docker-compose.yml on this machine, loaded from db/graph by imgsearch.graph.neo4j_load
+      # search and the admin graph explorer query Neo4j (06/12: not the in-memory copy, ~120 MB less RAM): the
+      # Neo4j of db/docker-compose.yml on this machine, loaded from db/graph by imgsearch.graph.neo4j_load
+      IMGSEARCH_GRAPH_BACKEND: ${IMGSEARCH_GRAPH_BACKEND:-neo4j}   # memory for an A/B run
       IMGSEARCH_NEO4J_URI: bolt://neo4j:7687
       IMGSEARCH_NEO4J_PASSWORD: ${NEO4J_PASSWORD:?}
       IMGSEARCH_SUPABASE_URL: ${SUPABASE_URL:?}

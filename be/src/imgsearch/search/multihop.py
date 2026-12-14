@@ -46,6 +46,8 @@ from .hop_common import BURIAL, LEVEL, Plan, RELATIONS, RELATION_FORMS, SAME_AS
 from .hop_index import _Index
 from .hop_kinds import _Kinds
 from .hop_narrow import _Narrow
+from .hop_connectors import ConnectorGuesser
+from .hop_paraphrase import normalize
 from .hop_places import _Places
 from .hop_relations import _Relations
 from .hop_common import *  # noqa: F401,F403  re-exported: callers import them from search.multihop
@@ -53,17 +55,44 @@ from .hop_common import _capital_runs  # noqa: F401  (graph builders)
 
 
 class MultiHop(_Index, _Places, _Kinds, _Relations, _Narrow):
-    def __init__(self, store: GraphStore, linker: EntityLinker):
+    def __init__(self, store: GraphStore, linker: EntityLinker, encoder=None):
         self.store = store
         self.linker = linker
+        # unknown connector words by embedding (hop_connectors.py); None = rules only
+        self.guesser = ConnectorGuesser(encoder) if encoder is not None else None
         self._index_places(store)
         self._index_groups(store)
         self._index_admin(store)
         self._index_names(store)
 
-    def plan(self, query: str, tenant: str) -> Plan | None:
+    def plan(self, query: str, tenant: str, guess: bool = True) -> Plan | None:
+        plan = self._plan_rules(query, tenant)
+        if plan is None and guess and self.guesser is not None:
+            text = normalize(query)
+            named = self._named_words(text)
+            # no name linked = no anchor a guessed connector could lead to: skip the encoder call, which made the
+            # image branch miss its 150 ms deadline on descriptive queries (08/12: single/visual 0.58 -> 0.45)
+            for rewrite in self.guesser.rewrites(text, named) if named else []:
+                if (plan := self._plan_rules(rewrite, tenant)) is not None:
+                    break
+        return plan
+
+    def _named_words(self, text: str) -> set[int]:
+        """Indexes of the words of text inside an entity name the linker finds: a guessed connector never
+        replaces part of a name. The whole text being one name blocks every word."""
+        if self.linker.heads(text) or self.linker.named_by(text):
+            return set(range(len(text.split())))
+        spans, pos = [], 1  # each word's character span in the padded folded text link() uses
+        for i, w in enumerate(text.split()):
+            for f in fold(w).split():
+                spans.append((pos, pos + len(f), i))
+                pos += len(f) + 1
+        return {i for link in self.linker.link(text) for a, b, i in spans if a < link.end and link.start < b}
+
+    def _plan_rules(self, query: str, tenant: str) -> Plan | None:
         # leading tokens with a digit name no kind ("3 nhà thờ ở ...", a benchmark's cold-string token)
         query = re.sub(r"^(?:\S*\d\S*\s+)+", "", query.strip())
+        query = normalize(query)  # "Huế có những nhà thờ nào" -> "nhà thờ ở Huế" (hop_paraphrase.py)
         query = self._name_the_king(query)
         query = BURIAL.sub("lăng mộ", query)  # "nơi chôn cất cháu vua Gia Long" asks for tombs, not residences (29/11)
         text = fold(query)
@@ -124,8 +153,10 @@ def route(query: str, hop: MultiHop | None, tenant: str, protected: tuple[str, .
     """
     from . import intents
     parts = intents.split(query, protected) if split_intents else [query]
-    part_plans = [hop.plan(p, tenant) for p in parts] if hop is not None and len(parts) > 1 else [None] * len(parts)
-    whole = hop.plan(query, tenant) if hop is not None else None
+    # connector guessing (hop_connectors.py) only for a query that is one intent: a guessed whole-query plan
+    # would swallow the parts of "A và B" (testset_chot multi 0.996 -> 0.954 with it, 08/12)
+    part_plans = [hop.plan(p, tenant, guess=False) for p in parts] if hop is not None and len(parts) > 1 else [None] * len(parts)
+    whole = hop.plan(query, tenant, guess=len(parts) == 1) if hop is not None else None
     planned = [n for n, p in enumerate(part_plans) if p is not None]
     # the last part's place applies to all only when the parts before it are kinds ("nhà thờ và chùa ở Nam Định"),
     # not a description of their own ("mặc niệm bên mộ liệt sĩ hoặc biet thu co so 1 hung vuong", 28/11)

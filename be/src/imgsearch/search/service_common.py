@@ -102,7 +102,9 @@ NAMED_QUERY_SKIPS = ("img",)
 # 1 = a text the graph already narrowed ("chùa ở Hà Nội") skips the image-text branch. Off by default: it cut
 # intent multihop Recall@10 0.683 -> 0.636 (plan doc 8.22); user turned it off 24/11.
 SKIP_IMG_WHEN_PLANNED = os.environ.get("IMGSEARCH_IMG_SKIP_PLANNED", "0") != "0"
-DESCRIPTIVE_WEIGHTS = {"cap": 1.0, "bm25": 0.5, "img": 2.0}
+# 06/12 (testset_chot, sequential, user chose it): img 2 -> 3 gave single/visual 0.582 -> 0.595, ALL 0.877 -> 0.878,
+# multi 0.858 -> 0.862, multihop 0.891 -> 0.889 (db/eval/results/ab_visual_20261206.json)
+DESCRIPTIVE_WEIGHTS = {"cap": 1.0, "bm25": 0.5, "img": 3.0}
 # IMGSEARCH_DESC_WEIGHTS="cap:2,bm25:1,img:1" overrides it, for A/B of how much the caption (mo_ta) counts (8.22)
 # Pure-description branch (index/desc_index.py): captions without entity names, for texts that name no entity.
 # 0 = off (default until measured, plan doc 8.22).

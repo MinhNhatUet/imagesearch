@@ -76,7 +76,9 @@ class SearchService(_Query, _Modes, _Core):
         views = {m: EraView(store, m) for m in ERA_MODES} if enabled else {}
         for view in views.values():
             view.warm()
-        multihops = {m: MultiHop(view, linker) for m, view in views.items()}
+        # unknown connector words guessed with the caption encoder (hop_connectors.py); IMGSEARCH_HOP_GUESS=0: rules only
+        guess = self.caption_encoder if os.environ.get("IMGSEARCH_HOP_GUESS", "1") != "0" else None
+        multihops = {m: MultiHop(view, linker, guess) for m, view in views.items()}
         multihop = multihops.get(DEFAULT_ERA) or multihops.get("cu")  # "cu_moi" plans with the old system first
         old_store = getattr(self, "graph_store", None)
         self.display_names = self._display_names()
